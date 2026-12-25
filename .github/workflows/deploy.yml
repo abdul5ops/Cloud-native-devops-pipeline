@@ -1,0 +1,30 @@
+name: CI-CD Pipeline
+on:
+  push:
+    branches: ["main"]
+jobs:
+  build-scan-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        run: |
+          pip install -r app/requirements.txt pytest
+          python -m pytest app
+      - name: Build Docker image
+        run: docker build -f docker/Dockerfile -t ${{ secrets.DOCKER_USER }}/devops-capstone:latest .
+      - name: Security scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ secrets.DOCKER_USER }}/devops-capstone:latest
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+      - name: Push to Docker Hub
+        run: |
+          echo "${{ secrets.DOCKER_PASS }}" | docker login -u "${{ secrets.DOCKER_USER }}" --password-stdin
+          docker push ${{ secrets.DOCKER_USER }}/devops-capstone:latest
+          
