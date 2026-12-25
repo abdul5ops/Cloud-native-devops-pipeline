@@ -7,6 +7,7 @@ FROM python:3.11-slim
 RUN useradd --create-home --shell /bin/bash appuser
 WORKDIR /app
 COPY --from=builder /install /usr/local
+RUN pip uninstall -y setuptools wheel
 COPY app/ .
 USER appuser
 EXPOSE 5000
